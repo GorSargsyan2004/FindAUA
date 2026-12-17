@@ -19,14 +19,19 @@ async function api(route,method='GET',data=null,cookie=''){
 const code=()=>{const m=messages.at(-1)?.text?.match(/\b(\d{8})\b/);assert.ok(m,'Expected a delivery email');return m[1];};
 before(async()=>{
  dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-sec-test-'));
- execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-keyout',path.join(dir,'key.pem'),'-out',path.join(dir,'ca.pem'),'-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-keyout',path.join(dir,'key.pem'),'-out',path.join(dir,'ca.pem'),'-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore',timeout:15000});
  mail=https.createServer({key:fs.readFileSync(path.join(dir,'key.pem')),cert:fs.readFileSync(path.join(dir,'ca.pem'))},async(req,res)=>{const chunks=[];for await(const ch of req)chunks.push(ch);messages.push(JSON.parse(Buffer.concat(chunks).toString()));res.writeHead(200,{'content-type':'application/json'});res.end('{}');});
  await new Promise(resolve=>mail.listen(0,'127.0.0.1',resolve));
  port=30000+Math.floor(Math.random()*20000);base='http://127.0.0.1:'+port;
  child=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,FINDAUA_DATA_DIR:path.join(dir,'data'),PORT:String(port),NODE_ENV:'production',FINDAUA_DOMAIN:'127.0.0.1:'+port,FINDAUA_SECURE_COOKIE:'false',FINDAUA_TRUST_PROXY:'false',FINDAUA_SIGNUP_MODE:'format-only',FINDAUA_EMAIL_API_KEY:'test-secret',FINDAUA_EMAIL_FROM:'FindAUA <noreply@test.example>',FINDAUA_EMAIL_API_URL:'https://127.0.0.1:'+mail.address().port,NODE_EXTRA_CA_CERTS:path.join(dir,'ca.pem')},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('secure test server failed to start')),12000);child.stdout.on('data',b=>{if(b.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});child.once('error',reject);});
 });
-after(async()=>{child?.kill();await new Promise(resolve=>mail?.close(resolve));fs.rmSync(dir,{recursive:true,force:true});});
+after(async()=>{
+ if(child&&child.exitCode===null){const done=new Promise(r=>child.once('exit',r));child.kill();await Promise.race([done,new Promise(r=>setTimeout(r,2000))]);}
+ mail?.closeAllConnections?.();
+ if(mail)await Promise.race([new Promise(resolve=>mail.close(resolve)),new Promise(r=>setTimeout(r,2000))]);
+ fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+});
 test('verify sensitive helpers: TOTP drift, JPEG validation, spoofed and trusted client IP',()=>{
  const secret=base32(crypto.randomBytes(20));assert.match(totp(secret),/^\d{6}$/);
  assert.equal(clientAddress({headers:{'x-real-ip':'9.9.9.9','cf-connecting-ip':'8.8.8.8'},socket:{remoteAddress:'127.0.0.1'}}),'127.0.0.1');

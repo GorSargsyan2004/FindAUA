@@ -6,6 +6,7 @@ on:
 jobs:
   linux-app-tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +28,7 @@ jobs:
         run: FINDAUA_DOMAIN=findaua.test CLOUDFLARE_TUNNEL_TOKEN=ci-dummy docker compose config -q
   windows-server-smoke:
     runs-on: windows-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,4 +36,4 @@ jobs:
           node-version: '22'
       - name: Native-module-free Windows JavaScript tests
         shell: bash
-        run: npm test
+        run: node --test --test-concurrency=1 --test-timeout=30000 --test-force-exit tests/*.test.mjs
