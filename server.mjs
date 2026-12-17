@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
@@ -661,6 +662,9 @@ function openLiveStream(req,res,u){
  const identity=u?'member:'+u.id:'guest:'+clientAddress(req);
  const count=[...liveConnections].filter(client=>client.identity===identity).length;
  if(liveConnections.size>=LIVE_MAX_CONNECTIONS||count>=(u?4:40))fail(503,'Live updates are busy. Automatic refresh remains available.');
+ req.setTimeout(0);
+ res.setTimeout(0);
+ req.socket?.setNoDelay?.(true);
  res.writeHead(200,{
    'Content-Type':'text/event-stream; charset=utf-8',
    'Cache-Control':'no-cache, no-store, no-transform',
@@ -690,9 +694,12 @@ async function api(req,res,url){
  if(topics.length)res.once('finish',()=>{if(res.statusCode>=200&&res.statusCode<300)publishLive(topics);});
  if(method==='GET'&&parts[1]==='public'&&parts[2]==='avatars'&&parts.length===4){
    if(!/^[a-f0-9-]{10,80}$/i.test(parts[3]))fail(404,'Avatar not found.');
-   const row=one('SELECT avatar_jpeg FROM users WHERE id=?',parts[3]);
+   const row=one('SELECT avatar_jpeg,avatar_updated_at FROM users WHERE id=?',parts[3]);
    if(!row?.avatar_jpeg)fail(404,'Avatar unavailable.');
-   res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});res.end(row.avatar_jpeg);return;
+   const etag=`W/"av-${parts[3]}-${row.avatar_updated_at||row.avatar_jpeg.length}"`;
+   const cache=url.searchParams.has('v')?'public, max-age=604800, immutable':'public, max-age=300';
+   if(req.headers['if-none-match']===etag){res.writeHead(304,{'Cache-Control':cache,'ETag':etag});res.end();return;}
+   res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':String(row.avatar_jpeg.length),'Cache-Control':cache,'ETag':etag,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});res.end(row.avatar_jpeg);return;
  }
  if(method==='GET'&&url.pathname==='/api/public/giveaway')return send(res,200,giveawayPublic(u));
  if(method==='POST'&&url.pathname==='/api/giveaway/join')return send(res,200,giveawayJoin(u));
@@ -726,7 +733,11 @@ async function api(req,res,url){
    if(!m)fail(404,'Photo unavailable.');
    if(parts.length===5&&parts[4]==='image'){
      const imageFile=path.join(UPLOADS,m.image_file);if(!fs.existsSync(imageFile))fail(404,'Photo missing.');
-     res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});fs.createReadStream(imageFile).pipe(res);return;
+     const st=fs.statSync(imageFile);
+     const etag=`W/"pub-m-${m.id}-${st.size}"`;
+     const cache='public, max-age=86400, stale-while-revalidate=604800';
+     if(req.headers['if-none-match']===etag){res.writeHead(304,{'Cache-Control':cache,'ETag':etag});res.end();return;}
+     res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':String(st.size),'Cache-Control':cache,'ETag':etag,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});fs.createReadStream(imageFile).pipe(res);return;
    }
    if(parts.length===5&&parts[4]==='comments')fail(404,'Photo comments are no longer available.');
  }
@@ -1128,7 +1139,11 @@ async function api(req,res,url){
    if(method==='GET'&&parts[3]==='image'){
      if(m.hidden && m.user_id!==u.id&&!isMod(u))fail(404,'Photo unavailable.');
      const f=path.join(UPLOADS,m.image_file);if(!fs.existsSync(f))fail(404,'Photo missing.');
-     res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});fs.createReadStream(f).pipe(res);return;
+     const st=fs.statSync(f);
+     const etag=`W/"mem-m-${m.id}-${st.size}"`;
+     const cache='private, max-age=86400';
+     if(req.headers['if-none-match']===etag){res.writeHead(304,{'Cache-Control':cache,'ETag':etag});res.end();return;}
+     res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':String(st.size),'Cache-Control':cache,'ETag':etag,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'"});fs.createReadStream(f).pipe(res);return;
    }
    if(m.hidden&&!isMod(u)&&m.user_id!==u.id)fail(404,'Moment unavailable.');
    if(method==='POST'&&parts[3]==='like'){
@@ -1493,6 +1508,21 @@ function adminStudentActivityRows(userId,section,limit=25,offset=0){
  fail(404,'API endpoint not found.');
 }
 
+const staticCache=new Map();
+const compressibleTypes=new Set(['.html','.js','.css','.svg','.txt','.json']);
+function readStaticCached(filename,ext,st){
+ const key=`${filename}:${st.mtimeMs}:${st.size}`;
+ let entry=staticCache.get(key);
+ if(entry)return entry;
+ const raw=fs.readFileSync(filename);
+ const gzip=compressibleTypes.has(ext)&&raw.length>=1024?zlib.gzipSync(raw,{level:6}):null;
+ const etag=`W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+ entry={raw,gzip,etag};
+ if(staticCache.size>64)staticCache.clear();
+ staticCache.set(key,entry);
+ return entry;
+}
+
 const server=http.createServer(async(req,res)=>{
  try{
    if(req.url.length>2048)fail(414,'URL too long.');
@@ -1511,14 +1541,25 @@ const server=http.createServer(async(req,res)=>{
    let decoded;try{decoded=decodeURIComponent(url.pathname);}catch{fail(400,'Invalid URL encoding.');}
    const relative=decoded==='/'?'index.html':decoded.slice(1);
    const filename=path.resolve(PUBLIC,relative);if(!filename.startsWith(PUBLIC+path.sep))fail(403,'Not allowed.');
-   if(!fs.existsSync(filename)||!fs.statSync(filename).isFile())fail(404,'Page not found.');
-   res.writeHead(200,{'Content-Type':jsonTypes[path.extname(filename)]||'application/octet-stream','Cache-Control':relative.startsWith('assets/')?'public, max-age=86400':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Cross-Origin-Resource-Policy':'same-origin',...(prod&&process.env.FINDAUA_SECURE_COOKIE==='true'?{'Strict-Transport-Security':'max-age=31536000; includeSubDomains'}:{}),'Content-Security-Policy':"default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"});
+   if(!fs.existsSync(filename))fail(404,'Page not found.');
+   const st=fs.statSync(filename);if(!st.isFile())fail(404,'Page not found.');
+   const ext=path.extname(filename);
+   const versioned=relative.startsWith('assets/')||(url.searchParams.has('v')&&ext!=='.html');
+   const cacheControl=versioned?'public, max-age=604800, immutable':'no-cache';
+   const cached=st.size<=2*1024*1024?readStaticCached(filename,ext,st):null;
+   const etag=cached?cached.etag:`W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+   const secHeaders={'Cache-Control':cacheControl,'ETag':etag,'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Cross-Origin-Resource-Policy':'same-origin',...(prod&&process.env.FINDAUA_SECURE_COOKIE==='true'?{'Strict-Transport-Security':'max-age=31536000; includeSubDomains'}:{}),'Content-Security-Policy':"default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"};
+   if(req.headers['if-none-match']===etag){res.writeHead(304,secHeaders);res.end();return;}
+   const wantsGzip=!!(cached?.gzip&&/\bgzip\b/i.test(String(req.headers['accept-encoding']||'')));
+   const payload=cached?(wantsGzip?cached.gzip:cached.raw):null;
+   res.writeHead(200,{'Content-Type':jsonTypes[ext]||'application/octet-stream',...(payload?{'Content-Length':String(payload.length)}:{'Content-Length':String(st.size)}),...(wantsGzip?{'Content-Encoding':'gzip','Vary':'Accept-Encoding'}:compressibleTypes.has(ext)?{'Vary':'Accept-Encoding'}:{}),...secHeaders});
    if(req.method==='HEAD'){res.end();return;}
+   if(payload){res.end(payload);return;}
    fs.createReadStream(filename).pipe(res);
- }catch(e){if(!res.headersSent){const code=e.status||500; if(code>=500&&e.code==='ERR_SQLITE_ERROR'&&/UNIQUE constraint failed: users\.name_key/i.test(e.message||'')){send(res,409,{error:'This display name is already taken. Please choose another.'});}else{if(code>=500&&e.code!=='UPLOAD_BUSY')console.error(e);
+ }catch(e){if(!res.headersSent){const code=e.status||500; if(code>=500&&e.code==='ERR_SQLITE_ERROR'&&/UNIQUE constraint failed: users\.name_key/i.test(e.message||'')){send(res,409,{error:'This display name is already taken. Please choose another.'});}else{if(code>=500&&e.code!=='UPLOAD_BUSY'&&e.code!=='ECONNRESET'&&e.message!=='aborted')console.error(e);
    send(res,code,{error:code===500?'Unexpected server error.':e.message,...(e.code?{code:e.code}:{}),...(e.retryAfter?{retryAfter:e.retryAfter}:{})},e.retryAfter?{'Retry-After':String(e.retryAfter)}:{});}}else res.destroy();}
 });
-server.headersTimeout=15000;server.requestTimeout=30000;server.keepAliveTimeout=5000;
+server.headersTimeout=66000;server.requestTimeout=120000;server.keepAliveTimeout=65000;
 // Prevent cache growth in an always-on server.
 pruneReadNotifications();
 pruneAdminActions();
