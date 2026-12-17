@@ -19,7 +19,7 @@ async function api(route,method='GET',data=null,cookie=''){
 const code=()=>{const m=messages.at(-1)?.text?.match(/\b(\d{8})\b/);assert.ok(m,'Expected a delivery email');return m[1];};
 before(async()=>{
  dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-sec-test-'));
- execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-keyout',path.join(dir,'key.pem'),'-out',path.join(dir,'ca.pem'),'-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore',timeout:15000});
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-sha256','-nodes','-days','1','-keyout',path.join(dir,'key.pem'),'-out',path.join(dir,'ca.pem'),'-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:['ignore','ignore','pipe'],timeout:15000,env:{...process.env,MSYS_NO_PATHCONV:'1',MSYS2_ARG_CONV_EXCL:'*'}});
  mail=https.createServer({key:fs.readFileSync(path.join(dir,'key.pem')),cert:fs.readFileSync(path.join(dir,'ca.pem'))},async(req,res)=>{const chunks=[];for await(const ch of req)chunks.push(ch);messages.push(JSON.parse(Buffer.concat(chunks).toString()));res.writeHead(200,{'content-type':'application/json'});res.end('{}');});
  await new Promise(resolve=>mail.listen(0,'127.0.0.1',resolve));
  port=30000+Math.floor(Math.random()*20000);base='http://127.0.0.1:'+port;

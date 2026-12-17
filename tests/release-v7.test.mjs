@@ -115,7 +115,7 @@ test('full backup verifies and restores to new folder, never overwriting live da
  const env={...process.env,FINDAUA_DATA_DIR:dir,FINDAUA_BACKUP_DIR:path.join(dir,'snapshots')};
  const countDb=db();const expectedPhotoCount=countDb.prepare('SELECT count(*) AS n FROM moments').get().n;countDb.close();
  const output=execFileSync(process.execPath,['backup.mjs'],{cwd:origin,env,encoding:'utf8'});
- const match=output.match(/Backup created: ([^ ]+) \(/);assert.ok(match,output);
+ const match=output.match(/Backup created: (.+?) \(/);assert.ok(match,output);
  const source=match[1];
  execFileSync(process.execPath,['restore-backup.mjs','--check',source],{cwd:origin,env});
  const target=path.join(os.tmpdir(),'findaua-restore-'+uuid());
