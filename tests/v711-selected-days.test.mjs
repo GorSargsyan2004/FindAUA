@@ -16,7 +16,7 @@ test('v7.11 sparse session-day picker is backed by explicit, validated event dat
  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v711-'));
  const listener=net.createServer();await new Promise(ok=>listener.listen(0,'127.0.0.1',ok));const port=listener.address().port;listener.close();const root='http://127.0.0.1:'+port;
  const server=spawn(process.execPath,['server.mjs'],{cwd,env:{...process.env,FINDAUA_DATA_DIR:folder,PORT:String(port),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
- t.after(()=>{server.kill();fs.rmSync(folder,{recursive:true,force:true});});
+ t.after(()=>{server.kill();fs.rmSync(folder,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  let stderr='';server.stderr.on('data',b=>stderr+=b);
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('server timeout '+stderr)),15000);server.stdout.on('data',b=>{if(b.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});server.on('exit',c=>reject(new Error('server exited '+c+' '+stderr)));});
  const register=await http(root,'/auth/register',{method:'POST',data:{name:'Selected Calendar Tester',email:'calendar_tester@edu.aua.am',password:'LongEnoughPassword123!'}});assert.equal(register.status,201);const cookie=register.cookie;

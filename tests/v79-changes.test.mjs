@@ -44,7 +44,7 @@ async function prepare(){
  d.close();
 }
 test('v7.9 server privacy, sorting, photo ownership and administrator gallery',async t=>{
- await prepare();t.after(()=>{child.kill();fs.rmSync(tmp,{recursive:true,force:true});});
+ await prepare();t.after(()=>{child.kill();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  await t.test('event detail rosters are visible to guests and nonmembers, while feeds hide names',async()=>{
   const pub=await request('/public/events');assert.equal(pub.status,200);assert.ok(pub.body.events.length>=2);assert.ok(pub.body.events.every(e=>!e.members||e.members.length===0));
   const guest=await request('/public/events/'+ids.new);assert.equal(guest.status,200);assert.equal(guest.body.event.memberCount,2);assert.equal(guest.body.event.members.length,2);assert.ok(guest.body.event.members.every(m=>!Object.hasOwn(m,'email')));

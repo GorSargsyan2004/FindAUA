@@ -21,7 +21,7 @@ before(async()=>{
  for(const key of ['owner','ordinary','host','reviewer'])await signup(key);
  const d=new DatabaseSync(path.join(dir,'findaua.sqlite'));d.prepare('UPDATE users SET moderator=1 WHERE id=?').run(acc.owner.id);d.close();
 });
-after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true});});
+after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
 test('regular students cannot access admin search and destructive controls',async()=>{
  assert.equal((await call('/admin/users','GET',null,'ordinary')).status,403);
  assert.equal((await call('/admin/users/'+acc.host.id+'/warn','POST',{message:'A warning text'},'ordinary')).status,403);

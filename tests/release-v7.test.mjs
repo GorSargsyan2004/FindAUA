@@ -37,7 +37,7 @@ before(async()=>{dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v7-'));await 
  const members=database.prepare("INSERT INTO event_members(event_id,user_id,state,joined_at) VALUES(?,?,'joined',?)");
  for(const id of [host.id,member.id,guest.id]){members.run(futureId,id,time);members.run(endedId,id,time-8000000);}
  database.close();});
-after(async()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true});});
+after(async()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
 
 test('pagination exposes events past the original 150-item cutoff, and search applies before limit',async()=>{
  const database=db();const insert=database.prepare('INSERT INTO events(id,host_id,category,title,description,location,start_at,end_at,capacity,status,created_at,course) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
@@ -130,7 +130,7 @@ test('full backup verifies and restores to new folder, never overwriting live da
   const refused=spawnSync(process.execPath,['restore-backup.mjs','--restore',source,target],{cwd:origin,env,encoding:'utf8'});
   assert.notEqual(refused.status,0);
   assert.ok(fs.existsSync(path.join(target,'findaua.sqlite')));
- }finally{fs.rmSync(target,{recursive:true,force:true});}
+ }finally{fs.rmSync(target,{recursive:true,force:true,maxRetries:20,retryDelay:100});}
 });
 
 test('v6 database migration preserves photos, consent settings and users',async()=>{

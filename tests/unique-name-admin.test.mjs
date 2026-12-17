@@ -37,7 +37,7 @@ test('names are unique during signup and profile changes, ignoring casing, space
   const own=await request('/profile',{method:'PATCH',cookie:a.cookie,data:{name:'VAHE GNUNYAN',major:'Engineering'}});assert.equal(own.status,200);
   const result=(await request('/session',{cookie:a.cookie})).body.user;assert.equal(result.name,'VAHE GNUNYAN');
   const db=new DatabaseSync(path.join(dir,'findaua.sqlite'));assert.equal(db.prepare('SELECT count(*) as n FROM users WHERE name_key=?').get('vahe gnunyan').n,1);db.close();
- }finally{proc.kill();fs.rmSync(dir,{force:true,recursive:true});}
+ }finally{proc.kill();fs.rmSync(dir,{force:true,recursive:true,maxRetries:20,retryDelay:100});}
 });
 
 test('admin status is public, staff cannot be rated and their names do not show Unverified',async()=>{
@@ -72,7 +72,7 @@ test('admin status is public, staff cannot be rated and their names do not show 
   const rateable=(await request('/rateable',{cookie:student.cookie})).body.sessions;
   assert.ok(!rateable.some(x=>x.participants.some(y=>y.id===idAdmin)));
   db.close();
- }finally{proc.kill();fs.rmSync(dir,{force:true,recursive:true});}
+ }finally{proc.kill();fs.rmSync(dir,{force:true,recursive:true,maxRetries:20,retryDelay:100});}
 });
 
 test('migration keeps all accounts and disambiguates legacy duplicate names',async()=>{
@@ -90,5 +90,5 @@ test('migration keeps all accounts and disambiguates legacy duplicate names',asy
    assert.equal(accounts.length,2);assert.equal(accounts[0].name,'Existing Student');assert.equal(accounts[1].name,'existing STUDENT (2)');assert.notEqual(accounts[0].name_key,accounts[1].name_key);
    live.close();
   }finally{proc.kill();}
- }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});}
 });

@@ -129,5 +129,5 @@ test('past-month photos persist with likes/comments/reports; current contest, no
   assert.equal(ownerAfter.data.items.length,0);assert.equal(ownerAfter.data.unread,0);
   assert.deepEqual((await request('/notifications',{cookie:admin.cookie})).data.items,adminBefore);
 
- }finally{proc?.kill();fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{proc?.kill();fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});}
 });

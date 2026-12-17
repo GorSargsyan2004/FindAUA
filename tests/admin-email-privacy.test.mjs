@@ -58,7 +58,7 @@ test('admin email stays out of public/student-facing API responses while admin l
    assert.ok(!JSON.stringify(response.body).includes(ownerEmail),'Admin email leaked in student/public response');
   }
   db.close();
- }finally{proc.kill();fs.rmSync(dir,{recursive:true,force:true});}
+ }finally{proc.kill();fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});}
 });
 
 test('admin email is not printed on visible profile card, while a student still sees their own address',()=>{

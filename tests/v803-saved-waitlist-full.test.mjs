@@ -56,7 +56,7 @@ test('saved and waitlisted lists are distinct and update when a waitlist member 
  const srv=net.createServer();await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;srv.close();
  const base=`http://127.0.0.1:${port}`;
  const child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:tmp,PORT:String(port),FINDAUA_HOST:'127.0.0.1',NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
- t.after(()=>{child.kill();fs.rmSync(tmp,{recursive:true,force:true});});
+ t.after(()=>{child.kill();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  let stderr='';child.stderr.on('data',data=>stderr+=data);
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Server startup timeout: '+stderr)),10000);child.stdout.on('data',data=>{if(data.toString().includes('FindAUA running')){clearTimeout(timer);resolve();}});child.once('exit',code=>reject(new Error('Server exited '+code+': '+stderr)));});
  async function request(url,{cookie,method='GET',body}={}){

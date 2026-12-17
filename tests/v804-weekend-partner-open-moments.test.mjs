@@ -43,7 +43,7 @@ test('Discover has no Telegram partner card, while weekend icon and no-event sel
 
 test('event-free photo posting uses durable three-per-day claims, survives deletion and restart',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v804-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
  const listener=net.createServer();await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));const port=listener.address().port;listener.close();
  const base=`http://127.0.0.1:${port}`;
  let child;
@@ -94,7 +94,7 @@ test('event-free photo posting uses durable three-per-day claims, survives delet
 
 test('existing event-linked photos survive nullable event migration',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v804-migrate-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
  const now=Date.now();const filename='existing-before-v804.jpg';
  fs.mkdirSync(path.join(dir,'uploads'),{recursive:true});
  fs.copyFileSync(path.join(root,'tests/photo-fixture.jpg'),path.join(dir,'uploads',filename));

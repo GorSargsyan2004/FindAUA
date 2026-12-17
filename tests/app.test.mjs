@@ -19,7 +19,7 @@ before(async()=>{
  child=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,PORT:String(port),FINDAUA_DATA_DIR:dir},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('server did not start')),8000);child.stdout.on('data',c=>{if(c.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});child.once('error',reject);});
 });
-after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true});});
+after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
 test('registration checks AUA email format, password rules and persistent cookie', async()=>{
  assert.equal((await request('/auth/register','POST',{email:'fake@gmail.com',name:'Fake User',password:'abcdefgh'})).status,400);
  assert.equal((await request('/auth/register','POST',{email:'bad@edu.aua.am',name:'Fake User',password:'short'})).status,400);

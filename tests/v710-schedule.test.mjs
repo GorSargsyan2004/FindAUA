@@ -30,7 +30,7 @@ async function startServer(){
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('server boot failed: '+err)),12000);server.stdout.on('data',b=>{if(b.toString().includes('FindAUA running')){clearTimeout(timer);resolve();}});server.on('exit',n=>reject(new Error(`server exited ${n}: ${err}`)));});
 }
 test('v7.10 scheduling, location and 3-day filter are consistent in frontend and backend',async t=>{
- await startServer();t.after(()=>{server.kill();fs.rmSync(folder,{recursive:true,force:true});});
+ await startServer();t.after(()=>{server.kill();fs.rmSync(folder,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  host=await signup('V710 Hosting','v710_host@edu.aua.am');member=await signup('V710 Participant','v710_member@edu.aua.am');
  const first=futureNoon(1),last=first+4*day,base={title:'Study together daily at Union',description:'Same time each afternoon',location:'Student Union',category:'Study',capacity:10,joinPolicy:'open'};
  const repeated={...base,startAt:new Date(first).toISOString(),endAt:new Date(last+3600000).toISOString(),dailyRepeat:true,dailyUntil:armenianDay(last)};

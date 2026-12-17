@@ -15,7 +15,7 @@ const day=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Yerevan',year:'num
 
 test('v8.0.9 event visibility, full chat history, grouped messages, admin reasons and unlimited uploads',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua809-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
  const sock=net.createServer();await new Promise(r=>sock.listen(0,'127.0.0.1',r));const port=sock.address().port;await new Promise(r=>sock.close(r));
  const proc=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,FINDAUA_HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
  t.after(()=>proc.kill());let logs='';proc.stderr.on('data',x=>logs+=x);await new Promise((resolve,reject)=>{

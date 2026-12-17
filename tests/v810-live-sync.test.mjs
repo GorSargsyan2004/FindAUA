@@ -12,7 +12,7 @@ async function withServer(t){
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v810-'));
  const sock=net.createServer();await new Promise(resolve=>sock.listen(0,'127.0.0.1',resolve));const port=sock.address().port;await new Promise(resolve=>sock.close(resolve));
  const proc=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:data,FINDAUA_HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
- let logs='';proc.stderr.on('data',chunk=>logs+=chunk);t.after(()=>{proc.kill();fs.rmSync(data,{force:true,recursive:true});});
+ let logs='';proc.stderr.on('data',chunk=>logs+=chunk);t.after(()=>{proc.kill();fs.rmSync(data,{force:true,recursive:true,maxRetries:20,retryDelay:100});});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Server did not start: '+logs)),12000);proc.stdout.on('data',chunk=>{logs+=chunk;if(logs.includes('FindAUA running')){clearTimeout(timeout);resolve();}});proc.on('exit',code=>{clearTimeout(timeout);reject(new Error('Server exited '+code+': '+logs));});});
  const base='http://127.0.0.1:'+port;
  const api=async(route,{cookie='',method='GET',body}={})=>{
