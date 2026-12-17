@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -6,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import {DatabaseSync} from 'node:sqlite';
-const cwd=new URL('../',import.meta.url).pathname;
+const cwd=fileURLToPath(new URL('../',import.meta.url));
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Yerevan',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const midnight=d=>Date.parse(`${d}T00:00:00+04:00`);
 const addDays=(d,n)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Yerevan',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(midnight(d)+n*86400000));

@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {futureNoon} from './future-clock.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 
-const cwd=new URL('../',import.meta.url).pathname;
+const cwd=fileURLToPath(new URL('../',import.meta.url));
 const folder=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v710-'));
 let server,root,host,member;
 const day=86400000;

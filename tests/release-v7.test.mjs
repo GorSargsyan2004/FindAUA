@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync,spawnSync} from 'node:child_process';
@@ -8,7 +9,7 @@ import crypto from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 
 let child,dir,base,host,member,guest,endedId,futureId,winningId;
-const origin=path.resolve(new URL('..',import.meta.url).pathname);
+const origin=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 const fixture=path.join(origin,'tests','photo-fixture.jpg');
 const uuid=()=>crypto.randomUUID();
 async function call(endpoint,method='GET',data=null,cookie=''){

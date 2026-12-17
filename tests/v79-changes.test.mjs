@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {futureNoon} from './future-clock.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import net from 'node:net';
 
-const root=new URL('../', import.meta.url).pathname;
+const root=fileURLToPath(new URL('../',import.meta.url));
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v79-'));
 let child,base,admin,host,joined,outsider,ids={};
 function db(){return new DatabaseSync(path.join(tmp,'findaua.sqlite'));}

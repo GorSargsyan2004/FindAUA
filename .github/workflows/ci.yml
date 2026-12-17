@@ -33,4 +33,5 @@ jobs:
         with:
           node-version: '22'
       - name: Native-module-free Windows JavaScript tests
+        shell: bash
         run: npm test

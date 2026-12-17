@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {futureNoon} from './future-clock.mjs';
 import test, {before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ async function request(route, method='GET', data=null, key=null){
 async function register(key){const r=await request('/auth/register','POST',{name:'Student '+key,email:key+'_test@edu.aua.am',password:'Strong1234!'});assert.equal(r.status,201,JSON.stringify(r.body));users[key]={cookie:r.cookie.split(';')[0]};users[key].id=(await request('/session','GET',null,key)).body.user.id;return users[key];}
 before(async()=>{
  dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-test-'));port=20000+Math.floor(Math.random()*20000);base=`http://127.0.0.1:${port}`;
- child=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:String(port),FINDAUA_DATA_DIR:dir},stdio:['ignore','pipe','pipe']});
+ child=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,PORT:String(port),FINDAUA_DATA_DIR:dir},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('server did not start')),8000);child.stdout.on('data',c=>{if(c.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});child.once('error',reject);});
 });
 after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true});});

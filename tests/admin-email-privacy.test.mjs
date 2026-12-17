@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {futureNoon} from './future-clock.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import vm from 'node:vm';
 import {spawn} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 
-const root=path.resolve(new URL('../',import.meta.url).pathname);
+const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
 async function startServer(dataDir){
  const probe=net.createServer();await new Promise(ok=>probe.listen(0,'127.0.0.1',ok));const port=probe.address().port;probe.close();
  const proc=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dataDir,PORT:String(port),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});

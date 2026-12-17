@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -8,7 +9,7 @@ import path from 'node:path';
 import net from 'node:net';
 import crypto from 'node:crypto';
 
-const root=new URL('../',import.meta.url).pathname;
+const root=fileURLToPath(new URL('../',import.meta.url));
 const source=fs.readFileSync(path.join(root,'public/app.js'),'utf8');
 const markup=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
 

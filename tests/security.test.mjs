@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
@@ -22,7 +23,7 @@ before(async()=>{
  mail=https.createServer({key:fs.readFileSync(path.join(dir,'key.pem')),cert:fs.readFileSync(path.join(dir,'ca.pem'))},async(req,res)=>{const chunks=[];for await(const ch of req)chunks.push(ch);messages.push(JSON.parse(Buffer.concat(chunks).toString()));res.writeHead(200,{'content-type':'application/json'});res.end('{}');});
  await new Promise(resolve=>mail.listen(0,'127.0.0.1',resolve));
  port=30000+Math.floor(Math.random()*20000);base='http://127.0.0.1:'+port;
- child=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,FINDAUA_DATA_DIR:path.join(dir,'data'),PORT:String(port),NODE_ENV:'production',FINDAUA_DOMAIN:'127.0.0.1:'+port,FINDAUA_SECURE_COOKIE:'false',FINDAUA_TRUST_PROXY:'false',FINDAUA_SIGNUP_MODE:'format-only',FINDAUA_EMAIL_API_KEY:'test-secret',FINDAUA_EMAIL_FROM:'FindAUA <noreply@test.example>',FINDAUA_EMAIL_API_URL:'https://127.0.0.1:'+mail.address().port,NODE_EXTRA_CA_CERTS:path.join(dir,'ca.pem')},stdio:['ignore','pipe','pipe']});
+ child=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,FINDAUA_DATA_DIR:path.join(dir,'data'),PORT:String(port),NODE_ENV:'production',FINDAUA_DOMAIN:'127.0.0.1:'+port,FINDAUA_SECURE_COOKIE:'false',FINDAUA_TRUST_PROXY:'false',FINDAUA_SIGNUP_MODE:'format-only',FINDAUA_EMAIL_API_KEY:'test-secret',FINDAUA_EMAIL_FROM:'FindAUA <noreply@test.example>',FINDAUA_EMAIL_API_URL:'https://127.0.0.1:'+mail.address().port,NODE_EXTRA_CA_CERTS:path.join(dir,'ca.pem')},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('secure test server failed to start')),12000);child.stdout.on('data',b=>{if(b.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});child.once('error',reject);});
 });
 after(async()=>{child?.kill();await new Promise(resolve=>mail?.close(resolve));fs.rmSync(dir,{recursive:true,force:true});});
@@ -91,7 +92,7 @@ test('production health requests preserve configured Host through HTTP client',a
  const tempPort=port+10000;
  const targetDir=path.join(dir,'health');
  fs.mkdirSync(targetDir,{recursive:true});
- const second=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,NODE_ENV:'production',FINDAUA_DOMAIN:'findaua-health.example',FINDAUA_SIGNUP_MODE:'closed',FINDAUA_DATA_DIR:targetDir,PORT:String(tempPort),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
+ const second=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,NODE_ENV:'production',FINDAUA_DOMAIN:'findaua-health.example',FINDAUA_SIGNUP_MODE:'closed',FINDAUA_DATA_DIR:targetDir,PORT:String(tempPort),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
  try{
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('health server timed out')),8000);second.stdout.on('data',c=>{if(c.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});second.once('error',reject);});
   const getStatus=(header)=>new Promise((resolve,reject)=>{const request=http.get({host:'127.0.0.1',port:tempPort,path:'/api/health',headers:header?{Host:header}:{}},r=>{r.resume();r.on('end',()=>resolve(r.statusCode));});request.on('error',reject);});
@@ -103,7 +104,7 @@ test('www redirect, malformed URL 400, HEAD support, and HSTS security header',a
  const tempPort=port+10001;
  const targetDir=path.join(dir,'hsts');
  fs.mkdirSync(targetDir,{recursive:true});
- const srv=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,NODE_ENV:'production',FINDAUA_DOMAIN:'findaua-sec.example',FINDAUA_SECURE_COOKIE:'true',FINDAUA_SIGNUP_MODE:'closed',FINDAUA_DATA_DIR:targetDir,PORT:String(tempPort),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
+ const srv=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),env:{...process.env,NODE_ENV:'production',FINDAUA_DOMAIN:'findaua-sec.example',FINDAUA_SECURE_COOKIE:'true',FINDAUA_SIGNUP_MODE:'closed',FINDAUA_DATA_DIR:targetDir,PORT:String(tempPort),FINDAUA_HOST:'127.0.0.1'},stdio:['ignore','pipe','pipe']});
  try{
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('hsts test server timed out')),8000);srv.stdout.on('data',c=>{if(c.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});srv.once('error',reject);});
   const req=(method,reqPath,host='findaua-sec.example')=>new Promise((resolve,reject)=>{
@@ -117,7 +118,10 @@ test('www redirect, malformed URL 400, HEAD support, and HSTS security header',a
   assert.match(redir.headers['strict-transport-security']||'',/max-age=31536000/);
   const openRedir=await req('GET','///evil.example/phish','www.findaua-sec.example');
   assert.equal(openRedir.status,301);
-  assert.equal(openRedir.headers.location,'https://findaua-sec.example/');
+  assert.equal(openRedir.headers.location,'https://findaua-sec.example/phish');
+  const openRedir2=await req('GET','//evil.example/phish','www.findaua-sec.example');
+  assert.equal(openRedir2.status,301);
+  assert.equal(openRedir2.headers.location,'https://findaua-sec.example/phish');
   const badUrl=await req('GET','/%c0%af');
   assert.equal(badUrl.status,400);
   const headRoot=await req('HEAD','/');

@@ -1,10 +1,25 @@
-# FindAUA v8.0.18
+<div align="center">
 
-**FindAUA** is an independent student-built campus platform for American University of Armenia (AUA) students — featuring a public guest Discover feed, Study and Social events, Quick Meetups, join approvals/caps/waitlists, event discussion chat, saved events, private notifications, anonymous 1–10 participant ratings, Campus Moments with consent-controlled visibility and daily Moment of the Day ranking, account blocking/reporting, and a TOTP-protected Admin Center.
+# FindAUA
 
-Built with **zero external npm dependencies** on Node.js 22 (`node:sqlite` WAL) and deployed with **zero exposed host ports** via Docker Compose + Cloudflare Tunnel (`cloudflared`).
+**Campus Events, Study Groups, Quick Meetups & Campus Moments for the American University of Armenia (`findaua.com`)**
 
-> **Disclaimer:** FindAUA is an independent student project and is not official AUA authentication or enrollment verification.
+[![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20Built--in-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20npm%20packages-2EA043)](#project-structure)
+[![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare-Tunnel-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![License: Proprietary](https://img.shields.io/badge/License-All%20Rights%20Reserved-D92D20)](#license--copyright)
+
+An independent, student-built campus platform (`v8.0.18`) for AUA students — featuring a public guest Discover feed, Study and Social events, Quick Meetups, join approvals/caps/waitlists, event discussion chat, saved events, private notifications, anonymous 1–10 participant ratings, Campus Moments with consent-controlled visibility and daily Moment of the Day ranking, account blocking/reporting, and a TOTP-protected Admin Center.
+
+[Project Structure](#project-structure) • [Quick Start](#quick-start-self-hosted-with-cloudflare-tunnel) • [Makefile Commands](#makefile-commands) • [Backups & Recovery](#automated-hourly-backups--recovery) • [Security](#security-architecture) • [License](#license--copyright)
+
+</div>
+
+---
+
+> **Disclaimer:** FindAUA is an independent student project and is not official AUA authentication or enrollment verification. Built with **zero external npm dependencies** on Node.js 22 (`node:sqlite` WAL) and deployed with **zero exposed host ports** via Docker Compose + Cloudflare Tunnel (`cloudflared`).
 
 ---
 
@@ -135,3 +150,19 @@ Run `make` or `make help` at any time to see all available commands:
 - [docs/archive/](docs/archive/) — Historical release notes, changelogs, and QA reports
 
 Contact: **findauahelp@gmail.com**
+
+---
+
+## License & Copyright
+
+**PROPRIETARY LICENSE — ALL RIGHTS RESERVED**
+
+**Copyright © 2026 Gor Sargsyan. All Rights Reserved.**
+
+See [`LICENSE`](LICENSE) for the full legal terms. Viewing the source code in this repository grants **no license, title, or permission** of any kind. Without the prior, express, written permission signed by **Gor Sargsyan**, you may **NOT**:
+
+- Copy, clone for reuse/deployment, mirror, or reproduce this project or any file within it;
+- Modify, adapt, rebrand, restyle, translate, refactor, or create **derivative works** — **even with minor, cosmetic, or substantial modifications**;
+- Host, distribute, sublicense, publish, or operate any replica or modified instance for personal, academic, or commercial use.
+
+All unauthorized copying, modified ("copy-paste with changes") redistribution, or deployment is strictly prohibited.
