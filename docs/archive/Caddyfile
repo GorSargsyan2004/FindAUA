@@ -1,0 +1,19 @@
+# Direct HTTPS mode: use DNS-only A/AAAA records, not a proxied CDN.
+# Node is not exposed publicly. Never forward an untrusted visitor IP header.
+{$FINDAUA_DOMAIN} {
+  log {
+    output stdout
+    format json
+  }
+  encode gzip zstd
+  reverse_proxy findaua:5173 {
+    header_up X-Real-IP {remote_host}
+  }
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  }
+}

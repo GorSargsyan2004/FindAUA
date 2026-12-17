@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Rookie">
+<defs>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#092c49" flood-opacity=".23"/></filter>
+  <linearGradient id="shine" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#fff" stop-opacity=".72"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+  <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6cfaf"/><stop offset=".24" stop-color="#c88359"/><stop offset=".5" stop-color="#f2b98e"/><stop offset=".72" stop-color="#9d5035"/><stop offset="1" stop-color="#f4c49e"/></linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#9eaab5"/><stop offset=".42" stop-color="#e5ecf1"/><stop offset=".64" stop-color="#8d9ca9"/><stop offset=".84" stop-color="#f6f9fb"/><stop offset="1" stop-color="#a7b3c0"/></linearGradient>
+  <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c82435"/><stop offset=".55" stop-color="#990f27"/><stop offset="1" stop-color="#ed4752"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc25c"/><stop offset=".5" stop-color="#fc9020"/><stop offset="1" stop-color="#da570e"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#adf3ff"/><stop offset=".32" stop-color="#51c7f6"/><stop offset=".7" stop-color="#168ee6"/><stop offset="1" stop-color="#164eaa"/></linearGradient>
+  <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#092e56"/><stop offset=".58" stop-color="#003b5c"/><stop offset="1" stop-color="#07192f"/></linearGradient>
+</defs>
+<g filter="url(#shadow)">
+ <polygon points="80,8 90,18 101,12 108,25 122,22 124,38 138,42 133,56 148,65 138,77 149,88 135,100 140,113 126,118 122,135 107,130 98,144 84,135 70,149 59,135 44,142 39,128 24,126 26,110 12,101 22,89 10,78 20,65 12,52 26,45 25,30 40,29 46,15 59,20 69,8" fill="url(#orange)" stroke="#eb781c" stroke-width="2"/>
+ <circle cx="80" cy="77" r="51" fill="#fff7e9" stroke="#fff0c9" stroke-width="4"/>
+ <circle cx="80" cy="77" r="42" fill="url(#orange)" stroke="#f8b45e" stroke-width="4"/>
+ <circle cx="80" cy="77" r="34" fill="none" stroke="#fff4d9" stroke-width="2"/>
+ <g fill="#fff3d1"><path d="M78 36l2-6 2 6 6 1-5 4 1 6-4-3-5 3 1-6-5-4z"/><path d="M50 50l1-5 3 4 5-1-3 4 3 4-5-1-2 5-1-5-5-1z"/><path d="M109 49l1-5 3 4 5-1-3 4 3 4-5-1-2 5-1-5-5-1z"/></g>
+ <path d="M6 75 150 59l-7 31L14 105Z" fill="url(#ruby)" stroke="#850c20" stroke-width="2"/>
+ <path d="m9 103-7 17 24-9M145 88l13 12-26 2" fill="#aa1b2d"/>
+ <text x="80" y="88" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="900" fill="white" transform="rotate(-6 80 80)">ROOKIE</text>
+</g></svg>

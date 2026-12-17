@@ -1,0 +1,21 @@
+{
+  "name": "findaua",
+  "version": "8.0.18",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:load": "node tests/load-50.mjs",
+    "test:launch-burst": "node tests/load-200-photo-burst.mjs",
+    "backup": "node backup.mjs",
+    "preflight": "node preflight.mjs",
+    "test:extended": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "restore:check": "node restore-backup.mjs --check",
+    "storage:audit": "node storage-audit.mjs"
+  },
+  "dependencies": {}
+}

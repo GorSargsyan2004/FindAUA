@@ -1,0 +1,162 @@
+import {futureNoon} from './future-clock.mjs';
+import test,{before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {DatabaseSync} from 'node:sqlite';
+let child,dir,base;const acc={};let groupId;
+async function call(pathname,method='GET',payload=null,user=''){
+ const headers={};if(payload!==null)headers['Content-Type']='application/json';if(acc[user])headers.Cookie=acc[user].cookie;
+ const r=await fetch(base+'/api'+pathname,{method,headers,body:payload===null?undefined:JSON.stringify(payload)});return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')};
+}
+async function signup(key){const r=await call('/auth/register','POST',{name:key,email:key+'_test@edu.aua.am',password:'SufficientPassword987'});assert.equal(r.status,201,JSON.stringify(r.body));acc[key]={cookie:r.cookie.split(';')[0]};acc[key].id=(await call('/session','GET',null,key)).body.user.id;}
+before(async()=>{
+ dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-admin-test-'));const port=41000+Math.floor(Math.random()*10000);base='http://127.0.0.1:'+port;
+ child=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:String(port),FINDAUA_DATA_DIR:dir},stdio:['ignore','pipe','pipe']});
+ await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('server not ready')),10000);child.stdout.on('data',c=>{if(c.toString().includes('FindAUA running')){clearTimeout(timeout);resolve();}});child.once('error',reject);});
+ for(const key of ['owner','ordinary','host','reviewer'])await signup(key);
+ const d=new DatabaseSync(path.join(dir,'findaua.sqlite'));d.prepare('UPDATE users SET moderator=1 WHERE id=?').run(acc.owner.id);d.close();
+});
+after(()=>{child?.kill();fs.rmSync(dir,{recursive:true,force:true});});
+test('regular students cannot access admin search and destructive controls',async()=>{
+ assert.equal((await call('/admin/users','GET',null,'ordinary')).status,403);
+ assert.equal((await call('/admin/users/'+acc.host.id+'/warn','POST',{message:'A warning text'},'ordinary')).status,403);
+ assert.equal((await call('/admin/users/'+acc.host.id,'DELETE',null,'ordinary')).status,403);
+ assert.equal((await call('/admin/ratings?userId='+acc.host.id,'GET',null,'')).status,401);
+ assert.equal((await call('/admin/users','GET',null,'owner')).status,200);
+});
+test('admin restrictions deny event creation, warn users, then restore',async()=>{
+ assert.equal((await call('/admin/users/'+acc.ordinary.id+'/restrict','POST',{blocked:true},'owner')).status,200);
+ const future=futureNoon(2);const e={title:'Group walk',category:'Study',startAt:new Date(future).toISOString(),endAt:new Date(future+3600000).toISOString(),location:'AUA library',capacity:5};
+ assert.equal((await call('/events','POST',e,'ordinary')).status,403);
+ assert.equal((await call('/admin/users/'+acc.ordinary.id+'/warn','POST',{message:'Please respect other students during meetings.'},'owner')).status,200);
+ const messages=(await call('/notifications','GET',null,'ordinary')).body.items.map(n=>n.message);
+ assert.ok(messages.some(x=>x.includes('Administrator message:')));
+ assert.equal((await call('/admin/users/'+acc.ordinary.id+'/restrict','POST',{blocked:false},'owner')).status,200);
+ assert.equal((await call('/events','POST',e,'ordinary')).status,201);
+});
+test('new reports notify admin, admin can remove a session',async()=>{
+ const future=futureNoon(3);
+ const r=await call('/events','POST',{title:'Chess night board games',category:'Social',socialActivity:'Board games',startAt:new Date(future).toISOString(),endAt:new Date(future+3600000).toISOString(),location:'Student lounge',capacity:10},'host');
+ assert.equal(r.status,201,JSON.stringify(r.body));groupId=r.body.event.id;
+ assert.equal((await call('/reports','POST',{type:'event',targetId:groupId,reason:'Misleading event information'},'ordinary')).status,201);
+ assert.ok((await call('/mod/reports','GET',null,'owner')).body.reports.some(x=>x.target_id===groupId));
+ assert.ok((await call('/notifications','GET',null,'owner')).body.items.some(x=>x.kind==='admin-report'));
+ assert.equal((await call('/admin/events/'+groupId+'/remove','POST',{reason:'Repeated misleading posts'},'ordinary')).status,403);
+ assert.equal((await call('/admin/events/'+groupId+'/remove','POST',{reason:'Repeated misleading posts'},'owner')).status,200);
+ assert.equal((await call('/public/events','GET',null,'')).body.events.some(x=>x.id===groupId),false);
+});
+test('admin can remove an individual rating and reset user average',async()=>{
+ const future=futureNoon(1);
+ const r=await call('/events','POST',{title:'Homework practice group',category:'Study',startAt:new Date(future).toISOString(),endAt:new Date(future+3600000).toISOString(),location:'AUA library',capacity:8},'host');
+ const id=r.body.event.id;assert.equal(r.status,201);
+ assert.equal((await call('/events/'+id+'/join','POST',{},'reviewer')).status,200);
+ const d=new DatabaseSync(path.join(dir,'findaua.sqlite'));d.prepare('UPDATE events SET start_at=?,end_at=? WHERE id=?').run(Date.now()-2*3600000,Date.now()-3600000,id);d.close();
+ assert.equal((await call('/events/'+id+'/rate','POST',{userId:acc.host.id,score:2},'reviewer')).status,200);
+ const list=await call('/admin/ratings?userId='+acc.host.id,'GET',null,'owner');assert.equal(list.status,200);assert.equal(list.body.ratings.length,1);
+ assert.equal((await call('/admin/ratings/'+list.body.ratings[0].id,'DELETE',null,'owner')).status,200);
+ assert.equal((await call('/users/'+acc.host.id,'GET',null,'ordinary')).body.user.rating.count,0);
+ assert.equal((await call('/events/'+id+'/rate','POST',{userId:acc.host.id,score:9},'reviewer')).status,200);
+ assert.equal((await call('/admin/users/'+acc.host.id+'/reset-ratings','POST',{},'owner')).status,200);
+ assert.equal((await call('/users/'+acc.host.id,'GET',null,'ordinary')).body.user.rating.average,null);
+});
+test('format-only member can create and join events while guests can see roster in details',async()=>{
+ const future=futureNoon(6);
+ const r=await call('/events','POST',{title:'Unverified ownership test meeting',category:'Study',startAt:new Date(future).toISOString(),endAt:new Date(future+3600000).toISOString(),location:'AUA',capacity:10},'host');
+ assert.equal(r.status,201,JSON.stringify(r.body));
+ assert.equal(r.body.event.hostVerified,false);
+ assert.equal((await call('/events/'+r.body.event.id+'/join','POST',{},'reviewer')).status,200);
+ const publicEvent=await call('/public/events/'+r.body.event.id);
+ assert.equal(publicEvent.status,200);assert.equal(publicEvent.body.event.hostVerified,false);
+ assert.equal(publicEvent.body.event.members.length,2);assert.ok(publicEvent.body.event.members.every(m=>!Object.hasOwn(m,'email')));
+ assert.ok((await call('/events/'+r.body.event.id,'GET',null,'reviewer')).body.event.members.some(x=>x.id===acc.reviewer.id));
+});
+
+test('admin can search and remove photos, group discussion messages and legacy comments; students cannot',async()=>{
+ const future=futureNoon(7);
+ const e=await call('/events','POST',{title:'Campus photo and chat moderation',category:'Study',startAt:new Date(future).toISOString(),endAt:new Date(future+3600000).toISOString(),location:'AUA Library',capacity:12},'host');
+ assert.equal(e.status,201,JSON.stringify(e.body));const eventId=e.body.event.id;
+ assert.equal((await call('/events/'+eventId+'/join','POST',{},'reviewer')).status,200);
+ const msg=await call('/events/'+eventId+'/messages','POST',{body:'Moderation sample message about the upcoming meeting'},'reviewer');
+ assert.equal(msg.status,201,JSON.stringify(msg.body));
+ const allMessages=await call('/admin/messages','GET',null,'owner');assert.equal(allMessages.status,200);
+ const target=allMessages.body.messages.find(m=>m.body.includes('Moderation sample'));assert.ok(target);
+ assert.equal((await call('/reports','POST',{type:'message',targetId:target.id,reason:'Please review this discussion message'},'host')).status,201);
+ assert.ok((await call('/mod/reports','GET',null,'owner')).body.reports.some(r=>r.target_type==='message'&&r.reportedMessage===target.body));
+ assert.equal((await call('/admin/messages','GET',null,'host')).status,403);
+ assert.equal((await call('/admin/messages/'+target.id,'DELETE',{reason:'Test content moderation'},'reviewer')).status,403);
+ assert.equal((await call('/admin/messages/'+target.id,'DELETE',{reason:'Test content moderation'},'owner')).status,200);
+ assert.ok(!(await call('/events/'+eventId+'/messages','GET',null,'host')).body.messages.some(m=>m.id===target.id));
+ const d=new DatabaseSync(path.join(dir,'findaua.sqlite'));
+ d.prepare('UPDATE events SET start_at=?,end_at=? WHERE id=?').run(Date.now()-2*3600000,Date.now()-3600000,eventId);d.close();
+ const file=fs.readFileSync(new URL('./photo-fixture.jpg',import.meta.url));
+ const photo=await call('/moments','POST',{eventId,caption:'Photo removal test group selfie',consent:true,publicConsent:true,image:'data:image/jpeg;base64,'+file.toString('base64')},'host');
+ assert.equal(photo.status,201,JSON.stringify(photo.body));
+ const moment=(await call('/moments','GET',null,'owner')).body.moments.find(m=>m.caption==='Photo removal test group selfie');assert.ok(moment);
+ const comment=await call('/moments/'+moment.id+'/comments','POST',{body:'This is a moderation test comment'},'reviewer');
+ assert.equal(comment.status,404,'No new photo comments');
+ const legacyDb=new DatabaseSync(path.join(dir,'findaua.sqlite'));
+ legacyDb.prepare('INSERT INTO moment_comments(id,moment_id,user_id,body,created_at) VALUES(?,?,?,?,?)').run(crypto.randomUUID(),moment.id,acc.reviewer.id,'This is a moderation test comment',Date.now());
+ legacyDb.close();
+ const allComments=await call('/admin/comments','GET',null,'owner');assert.equal(allComments.status,200);
+ const commentId=allComments.body.comments.find(c=>c.body.includes('moderation test comment'))?.id;assert.ok(commentId);
+ assert.equal((await call('/reports','POST',{type:'comment',targetId:commentId,reason:'Potentially inappropriate comment'},'host')).status,201);
+ assert.ok((await call('/mod/reports','GET',null,'owner')).body.reports.some(r=>r.target_type==='comment'&&r.reportedComment?.includes('moderation test comment')));
+ assert.equal((await call('/admin/comments/'+commentId,'DELETE',{reason:'Moderation test removal'},'reviewer')).status,403);
+ assert.equal((await call('/admin/comments/'+commentId,'DELETE',{reason:'Moderation test removal'},'owner')).status,200);
+ assert.equal((await call('/moments/'+moment.id+'/comments','GET',null,'host')).status,404);
+ const allPhotos=await call('/admin/moments?q=selfie','GET',null,'owner');assert.equal(allPhotos.status,200);
+ assert.ok(allPhotos.body.moments.some(m=>m.id===moment.id));
+ assert.equal((await call('/admin/moments','GET',null,'reviewer')).status,403);
+ assert.equal((await call('/admin/moments/'+moment.id,'DELETE',{reason:'Test removal'},'reviewer')).status,403);
+ assert.equal((await call('/admin/moments/'+moment.id,'DELETE',{reason:'Inappropriate test photo'},'owner')).status,200);
+ assert.equal((await call('/public/moments/'+moment.id+'/image')).status,404);
+ assert.equal((await call('/moments/'+moment.id+'/image','GET',null,'host')).status,404);
+ const notices=(await call('/notifications','GET',null,'host')).body.items;
+ assert.ok(notices.some(n=>n.message.includes('deleted your Campus Moment')));
+ const audit=(await call('/admin/audit','GET',null,'owner')).body.actions;
+ for(const action of ['remove-photo','remove-message','remove-comment'])assert.ok(audit.some(x=>x.action===action),action);
+});
+test('admin can suspend and restore students from messages, comments, and new photos without blocking sign-in',async()=>{
+ const start=futureNoon(9);
+ const event=await call('/events','POST',{title:'Content suspension test meeting',category:'Study',startAt:new Date(start).toISOString(),endAt:new Date(start+3600000).toISOString(),location:'AUA',capacity:10},'host');
+ assert.equal(event.status,201);const id=event.body.event.id;
+ assert.equal((await call('/events/'+id+'/join','POST',{},'reviewer')).status,200);
+ assert.equal((await call('/admin/users/'+acc.reviewer.id+'/restrict-content','POST',{blocked:true},'ordinary')).status,403);
+ assert.equal((await call('/admin/users/'+acc.reviewer.id+'/restrict-content','POST',{blocked:true},'owner')).status,200);
+ assert.equal((await call('/events/'+id+'/messages','POST',{body:'Blocked writing'},'reviewer')).status,403);
+ const session=(await call('/session','GET',null,'reviewer')).body.user;assert.equal(session.contentBlocked,1);
+ assert.equal((await call('/admin/users/'+acc.reviewer.id+'/restrict-content','POST',{blocked:false},'owner')).status,200);
+ assert.equal((await call('/events/'+id+'/messages','POST',{body:'Writing restored'},'reviewer')).status,201);
+});
+test('admin delete account cleans up authored events and linked records without foreign-key failures',async()=>{
+ const past=futureNoon(4);
+ const event=await call('/events','POST',{title:'Closing example event',category:'Study',startAt:new Date(past).toISOString(),endAt:new Date(past+3600000).toISOString(),location:'AUA',capacity:10},'ordinary');
+ assert.equal(event.status,201);
+ assert.equal((await call('/admin/users/'+acc.owner.id,'DELETE',null,'owner')).status,403);
+ const result=await call('/admin/users/'+acc.ordinary.id,'DELETE',null,'owner');assert.equal(result.status,200,JSON.stringify(result.body));
+ assert.equal((await call('/session','GET',null,'ordinary')).body.user,null);
+ assert.equal((await call('/public/events','GET',null,'')).body.events.some(x=>x.id===event.body.event.id),false);
+ assert.ok((await call('/admin/audit','GET',null,'owner')).body.actions.some(x=>x.action==='delete-account'));
+});
+test('administrator searches cover records older than the former 500-item cutoff and paginate',async()=>{
+ const crypto=await import('node:crypto');const d=new DatabaseSync(path.join(dir,'findaua.sqlite'));
+ const usr=d.prepare('INSERT INTO users(id,email,salt,password_hash,name,created_at) VALUES(?,?,?,?,?,?)');
+ const event=d.prepare('INSERT INTO events(id,host_id,category,title,description,location,start_at,end_at,capacity,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+ const moment=Date.now();d.exec('BEGIN IMMEDIATE');
+ try{
+  for(let n=0;n<505;n++)usr.run(crypto.randomUUID(),`qa-bulk-${n}@edu.aua.am`,'qa','qa','QALarge'+n,moment+n);
+  for(let n=0;n<505;n++)event.run(crypto.randomUUID(),acc.host.id,'Study','QA bulk admin '+n,'testing','Library',moment+3600000,moment+7200000,0,'active',moment+n);
+  d.exec('COMMIT');
+ }catch(err){d.exec('ROLLBACK');throw err;}d.close();
+ const first=await call('/admin/users','GET',null,'owner');assert.equal(first.status,200);assert.equal(first.body.users.length,80);assert.equal(first.body.nextOffset,80);
+ const next=await call('/admin/users?offset=80','GET',null,'owner');assert.equal(next.status,200);assert.equal(next.body.users.length,80);
+ const original=await call('/admin/users?q=host_test%40edu.aua.am','GET',null,'owner');assert.equal(original.status,200);assert.equal(original.body.users.length,1);assert.equal(original.body.users[0].email,'host_test@edu.aua.am');
+ const events=await call('/admin/events','GET',null,'owner');assert.equal(events.status,200);assert.equal(events.body.events.length,80);assert.equal(events.body.nextOffset,80);
+ const old=await call('/admin/events?q=QA%20bulk%20admin%200','GET',null,'owner');assert.equal(old.status,200);assert.equal(old.body.events.length,1);assert.equal(old.body.events[0].title,'QA bulk admin 0');
+ assert.equal((await call('/admin/users?offset=-1','GET',null,'owner')).status,400);
+ assert.equal((await call('/admin/events','GET',null,'host')).status,403);
+});

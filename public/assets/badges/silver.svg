@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Silver">
+<defs>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#092c49" flood-opacity=".23"/></filter>
+  <linearGradient id="shine" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#fff" stop-opacity=".72"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+  <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6cfaf"/><stop offset=".24" stop-color="#c88359"/><stop offset=".5" stop-color="#f2b98e"/><stop offset=".72" stop-color="#9d5035"/><stop offset="1" stop-color="#f4c49e"/></linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#9eaab5"/><stop offset=".42" stop-color="#e5ecf1"/><stop offset=".64" stop-color="#8d9ca9"/><stop offset=".84" stop-color="#f6f9fb"/><stop offset="1" stop-color="#a7b3c0"/></linearGradient>
+  <linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c82435"/><stop offset=".55" stop-color="#990f27"/><stop offset="1" stop-color="#ed4752"/></linearGradient>
+  <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffc25c"/><stop offset=".5" stop-color="#fc9020"/><stop offset="1" stop-color="#da570e"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#adf3ff"/><stop offset=".32" stop-color="#51c7f6"/><stop offset=".7" stop-color="#168ee6"/><stop offset="1" stop-color="#164eaa"/></linearGradient>
+  <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#092e56"/><stop offset=".58" stop-color="#003b5c"/><stop offset="1" stop-color="#07192f"/></linearGradient>
+</defs>
+<g filter="url(#shadow)">
+  <circle cx="80" cy="69" r="58" fill="url(#silver)" stroke="#82909f" stroke-width="2"/>
+  <circle cx="80" cy="69" r="52" fill="none" stroke="#f9fcff" stroke-width="3"/>
+  <circle cx="80" cy="69" r="47" fill="none" stroke="#7d8b99" stroke-width="2" stroke-dasharray="2.5 2" opacity=".75"/>
+  <circle cx="80" cy="69" r="41" fill="url(#silver)" stroke="#a1afbb" stroke-width="1.5"/>
+  <path d="M80 36 90 55 112 58 96 73 100 96 80 84 60 96 64 73 48 58 70 55Z" fill="#f7fbfe" stroke="#9aa8b5" stroke-width="1.3"/>
+  <path d="M30 102Q80 85 130 102l-12 22H42Z" fill="url(#silver)" stroke="#8b99aa" stroke-width="2"/>
+  <path d="M30 102 9 110 26 132 44 124 42 103M130 102l21 8-17 22-18-8 2-21" fill="url(#silver)" stroke="#8b99aa" stroke-width="1.5"/>
+  <path d="M42 112q38-13 76 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
+  <text x="80" y="117" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="800" letter-spacing="2" fill="#5e7688">SILVER</text>
+</g></svg>

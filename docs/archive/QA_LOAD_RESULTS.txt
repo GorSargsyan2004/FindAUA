@@ -1,0 +1,11 @@
+(node:9353) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+200 account registrations, batches of 20: 200 requests, p50 190ms, p95 328ms, max 350ms
+50 simultaneous logins: 50 requests, p50 353ms, p95 648ms, max 670ms
+49 concurrent event joins: 49 requests, p50 43ms, p95 95ms, max 98ms
+50 concurrent event messages: 50 requests, p50 63ms, p95 109ms, max 112ms
+50 simultaneous member feed + chat reads: 100 requests, p50 59ms, p95 101ms, max 105ms
+50 simultaneous photo uploads: 50 requests, p50 678ms, p95 896ms, max 900ms
+50 simultaneous notification and photo gallery reads: 100 requests, p50 228ms, p95 464ms, max 497ms
+150 simultaneous guest discovery requests on one IP: 150 requests, p50 47ms, p95 63ms, max 64ms
+PASS: 200 registered, 50 active, 50 chats, 50 photo uploads, 150 public reads; total 6s, server resident memory 303 MiB

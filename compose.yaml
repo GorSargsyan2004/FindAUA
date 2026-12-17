@@ -1,0 +1,62 @@
+services:
+  findaua:
+    build: .
+    container_name: findaua_app
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    environment:
+      NODE_ENV: production
+      FINDAUA_HOST: 0.0.0.0
+      FINDAUA_SECURE_COOKIE: "true"
+      FINDAUA_SIGNUP_MODE: ${FINDAUA_SIGNUP_MODE:-closed}
+      FINDAUA_DOMAIN: ${FINDAUA_DOMAIN:?Set FINDAUA_DOMAIN in .env}
+      FINDAUA_TRUST_PROXY: "true"
+      FINDAUA_EMAIL_API_KEY: ${FINDAUA_EMAIL_API_KEY:-}
+      FINDAUA_EMAIL_FROM: ${FINDAUA_EMAIL_FROM:-}
+      FINDAUA_GIVEAWAY_START_AT: ${FINDAUA_GIVEAWAY_START_AT:-}
+      FINDAUA_DATA_DIR: /app/data
+      FINDAUA_MAX_PHOTO_GB: ${FINDAUA_MAX_PHOTO_GB:-4}
+      PORT: "5173"
+    volumes:
+      - findaua_data:/app/data
+    expose:
+      - "5173"
+    ports:
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get({hostname:'127.0.0.1',port:5173,path:'/api/health',headers:{Host:process.env.FINDAUA_DOMAIN}},r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  cloudflare-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: findaua_cloudflare_tunnel
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      findaua:
+        condition: service_healthy
+
+volumes:
+  findaua_data:
+    name: findaua_data

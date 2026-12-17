@@ -1,0 +1,36 @@
+name: FindAUA no-dependency release verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  linux-app-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify no external Node dependencies
+        run: node -e "const p=require('./package.json'); if(Object.keys(p.dependencies||{}).length) process.exit(1)"
+      - name: Check syntax
+        run: |
+          for f in *.mjs; do node --check "$f"; done
+          node --check public/app.js
+      - name: Functional, admin, and security tests
+        run: npm test
+      - name: 200 accounts / 50 active students load scenario
+        run: npm run test:load
+      - name: Build Docker image without npm install
+        run: docker build -t findaua-ci .
+      - name: Validate Docker Compose configuration
+        run: FINDAUA_DOMAIN=findaua.test CLOUDFLARE_TUNNEL_TOKEN=ci-dummy docker compose config -q
+  windows-server-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native-module-free Windows JavaScript tests
+        run: npm test

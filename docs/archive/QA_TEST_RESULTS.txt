@@ -1,0 +1,376 @@
+
+> findaua@7.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:9169) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: regular students cannot access admin search and destructive controls
+ok 1 - regular students cannot access admin search and destructive controls
+  ---
+  duration_ms: 500.801841
+  type: 'test'
+  ...
+# Subtest: admin restrictions deny event creation, warn users, then restore
+ok 2 - admin restrictions deny event creation, warn users, then restore
+  ---
+  duration_ms: 68.558202
+  type: 'test'
+  ...
+# Subtest: new reports notify admin, admin can remove a session
+ok 3 - new reports notify admin, admin can remove a session
+  ---
+  duration_ms: 25.48893
+  type: 'test'
+  ...
+# Subtest: admin can remove an individual rating and reset user average
+ok 4 - admin can remove an individual rating and reset user average
+  ---
+  duration_ms: 27.448305
+  type: 'test'
+  ...
+# Subtest: admin delete account cleans up authored events and linked records without foreign-key failures
+ok 5 - admin delete account cleans up authored events and linked records without foreign-key failures
+  ---
+  duration_ms: 22.113537
+  type: 'test'
+  ...
+# Subtest: administrator searches cover records older than the former 500-item cutoff and paginate
+ok 6 - administrator searches cover records older than the former 500-item cutoff and paginate
+  ---
+  duration_ms: 38.652159
+  type: 'test'
+  ...
+# (node:9170) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: registration checks AUA email format, password rules and persistent cookie
+ok 7 - registration checks AUA email format, password rules and persistent cookie
+  ---
+  duration_ms: 372.233644
+  type: 'test'
+  ...
+# Subtest: organizer can create Study event and manage participant capacity/removal
+ok 8 - organizer can create Study event and manage participant capacity/removal
+  ---
+  duration_ms: 50.945972
+  type: 'test'
+  ...
+# Subtest: only joined participants can chat; ratings locked before event ends
+ok 9 - only joined participants can chat; ratings locked before event ends
+  ---
+  duration_ms: 18.396416
+  type: 'test'
+  ...
+# Subtest: ratings are anonymous and only for session participants after it ends
+ok 10 - ratings are anonymous and only for session participants after it ends
+  ---
+  duration_ms: 28.209476
+  type: 'test'
+  ...
+# Subtest: moment submission requires consent, ended event, and participation
+ok 11 - moment submission requires consent, ended event, and participation
+  ---
+  duration_ms: 4.715128
+  type: 'test'
+  ...
+# Subtest: uploads and likes work for finished sessions, with protected photo downloads and reporting
+ok 12 - uploads and likes work for finished sessions, with protected photo downloads and reporting
+  ---
+  duration_ms: 79.363943
+  type: 'test'
+  ...
+# Subtest: Social is the only other event category
+ok 13 - Social is the only other event category
+  ---
+  duration_ms: 9.040112
+  type: 'test'
+  ...
+# Subtest: logout invalidates persistent session token
+ok 14 - logout invalidates persistent session token
+  ---
+  duration_ms: 4.278186
+  type: 'test'
+  ...
+# Subtest: rating eligibility expires seven days after session end
+ok 15 - rating eligibility expires seven days after session end
+  ---
+  duration_ms: 6.844775
+  type: 'test'
+  ...
+# Subtest: quick meetups are short and appear as quick Study or Social events
+ok 16 - quick meetups are short and appear as quick Study or Social events
+  ---
+  duration_ms: 71.395452
+  type: 'test'
+  ...
+# Subtest: recurring study groups are not offered or accepted anymore
+ok 17 - recurring study groups are not offered or accepted anymore
+  ---
+  duration_ms: 9.53198
+  type: 'test'
+  ...
+# Subtest: saved events, automatic waitlists, notifications, and safe leaving
+ok 18 - saved events, automatic waitlists, notifications, and safe leaving
+  ---
+  duration_ms: 140.641349
+  type: 'test'
+  ...
+# Subtest: blocking, reporting, host removal reasons, and unwanted joins
+ok 19 - blocking, reporting, host removal reasons, and unwanted joins
+  ---
+  duration_ms: 38.291646
+  type: 'test'
+  ...
+# Subtest: closed unlimited events require host approval; rejection is silent, acceptance notifies
+ok 20 - closed unlimited events require host approval; rejection is silent, acceptance notifies
+  ---
+  duration_ms: 137.026183
+  type: 'test'
+  ...
+# Subtest: open unlimited events allow instant joining and departure; capped closed events honor capacity
+ok 21 - open unlimited events allow instant joining and departure; capped closed events honor capacity
+  ---
+  duration_ms: 117.237885
+  type: 'test'
+  ...
+# Subtest: quick meetups can last up to 24 hours and must start within 24 hours
+ok 22 - quick meetups can last up to 24 hours and must start within 24 hours
+  ---
+  duration_ms: 9.100644
+  type: 'test'
+  ...
+# Subtest: switching a full open event to unlimited automatically admits waiting students
+ok 23 - switching a full open event to unlimited automatically admits waiting students
+  ---
+  duration_ms: 13.624994
+  type: 'test'
+  ...
+# Subtest: Study session metadata is stored, searchable, and editable without changing joining rules
+ok 24 - Study session metadata is stored, searchable, and editable without changing joining rules
+  ---
+  duration_ms: 17.298499
+  type: 'test'
+  ...
+# Subtest: Social activity types are mandatory and switching types clears irrelevant details
+ok 25 - Social activity types are mandatory and switching types clears irrelevant details
+  ---
+  duration_ms: 39.288414
+  type: 'test'
+  ...
+# Subtest: deployment health responds without exposing private data
+ok 26 - deployment health responds without exposing private data
+  ---
+  duration_ms: 3.441142
+  type: 'test'
+  ...
+# Subtest: AUA profile degree program and academic year are saved and returned after sign-in
+ok 27 - AUA profile degree program and academic year are saved and returned after sign-in
+  ---
+  duration_ms: 3.480525
+  type: 'test'
+  ...
+# Subtest: Quick form API accepts no category, study fields, social type or description, and respects 24-hour restriction when edited
+ok 28 - Quick form API accepts no category, study fields, social type or description, and respects 24-hour restriction when edited
+  ---
+  duration_ms: 12.84599
+  type: 'test'
+  ...
+# Subtest: regular events may last more than 72 hours, but must finish within the Armenian calendar year
+ok 29 - regular events may last more than 72 hours, but must finish within the Armenian calendar year
+  ---
+  duration_ms: 41.571658
+  type: 'test'
+  ...
+# Subtest: the public feed includes real sessions and attendee names but never email addresses or join requests
+ok 30 - the public feed includes real sessions and attendee names but never email addresses or join requests
+  ---
+  duration_ms: 11.32827
+  type: 'test'
+  ...
+# Subtest: public moments require new explicit visibility consent; guests can see images and comments but cannot interact
+ok 31 - public moments require new explicit visibility consent; guests can see images and comments but cannot interact
+  ---
+  duration_ms: 32.5899
+  type: 'test'
+  ...
+# Subtest: Discover keeps Study/Social only and offers quick meetups, saved events, notification bell and original bear
+ok 32 - Discover keeps Study/Social only and offers quick meetups, saved events, notification bell and original bear
+  ---
+  duration_ms: 30.627079
+  type: 'test'
+  ...
+# Subtest: Create Event preserves Study/Social selections and Quick Meetup has a separate simpler form
+ok 33 - Create Event preserves Study/Social selections and Quick Meetup has a separate simpler form
+  ---
+  duration_ms: 36.930557
+  type: 'test'
+  ...
+# Subtest: profile exposes ratings and block list while keeping report controls inside existing UI
+ok 34 - profile exposes ratings and block list while keeping report controls inside existing UI
+  ---
+  duration_ms: 2.389413
+  type: 'test'
+  ...
+# Subtest: all on-site bear placements use original uploaded mascot assets
+ok 35 - all on-site bear placements use original uploaded mascot assets
+  ---
+  duration_ms: 1.31424
+  type: 'test'
+  ...
+# Subtest: V4 keeps a clean footer and removes old recurrence/welcome/bear clutter
+ok 36 - V4 keeps a clean footer and removes old recurrence/welcome/bear clutter
+  ---
+  duration_ms: 3.578233
+  type: 'test'
+  ...
+# Subtest: V4.1 Discover adds date, place and available-place filters without changing navigation
+ok 37 - V4.1 Discover adds date, place and available-place filters without changing navigation
+  ---
+  duration_ms: 5.46865
+  type: 'test'
+  ...
+# Subtest: Planned event form removes difficulty while retaining course and mandatory social activity
+ok 38 - Planned event form removes difficulty while retaining course and mandatory social activity
+  ---
+  duration_ms: 2.836519
+  type: 'test'
+  ...
+# Subtest: Course search, dates and location filters narrow events without extra tabs
+ok 39 - Course search, dates and location filters narrow events without extra tabs
+  ---
+  duration_ms: 3.174549
+  type: 'test'
+  ...
+# Subtest: V4.2 selects list current bachelors and masters, and modal does not close from backdrop
+ok 40 - V4.2 selects list current bachelors and masters, and modal does not close from backdrop
+  ---
+  duration_ms: 2.511276
+  type: 'test'
+  ...
+# Subtest: Quick filter shows only short meetups; Study/Social lists exclude them
+ok 41 - Quick filter shows only short meetups; Study/Social lists exclude them
+  ---
+  duration_ms: 3.564824
+  type: 'test'
+  ...
+# Subtest: Quick hours are relative to now; ordinary events allow only current-year dates and use a simple course input
+ok 42 - Quick hours are relative to now; ordinary events allow only current-year dates and use a simple course input
+  ---
+  duration_ms: 23.959036
+  type: 'test'
+  ...
+# Subtest: guests see the SAME Discover homepage with real events and Moment of the Day
+ok 43 - guests see the SAME Discover homepage with real events and Moment of the Day
+  ---
+  duration_ms: 34.964901
+  type: 'test'
+  ...
+# Subtest: guest navigation opens actual Campus Moments without login and profile redirects to sign in
+ok 44 - guest navigation opens actual Campus Moments without login and profile redirects to sign in
+  ---
+  duration_ms: 3.213315
+  type: 'test'
+  ...
+# Subtest: guest clicks Join or Create Event to sign in, and can return without losing the feed
+ok 45 - guest clicks Join or Create Event to sign in, and can return without losing the feed
+  ---
+  duration_ms: 2.127079
+  type: 'test'
+  ...
+# Subtest: signed-in users retain private Discover feed and profile controls
+ok 46 - signed-in users retain private Discover feed and profile controls
+  ---
+  duration_ms: 1.610011
+  type: 'test'
+  ...
+# (node:9235) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: pagination exposes events past the original 150-item cutoff, and search applies before limit
+ok 47 - pagination exposes events past the original 150-item cutoff, and search applies before limit
+  ---
+  duration_ms: 524.560621
+  type: 'test'
+  ...
+# Subtest: public and signed-in category, location, and date filters apply before pagination
+ok 48 - public and signed-in category, location, and date filters apply before pagination
+  ---
+  duration_ms: 28.375296
+  type: 'test'
+  ...
+# Subtest: full-day winner is calculated even when absent from newest photo pages
+ok 49 - full-day winner is calculated even when absent from newest photo pages
+  ---
+  duration_ms: 128.367408
+  type: 'test'
+  ...
+# (node:9287) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9298) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9309) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: photo quota blocks upload nine in a day; chat and comment quotas reject spam
+ok 50 - photo quota blocks upload nine in a day; chat and comment quotas reject spam
+  ---
+  duration_ms: 288.540266
+  type: 'test'
+  ...
+# Subtest: full backup verifies and restores to new folder, never overwriting live data
+ok 51 - full backup verifies and restores to new folder, never overwriting live data
+  ---
+  duration_ms: 551.995556
+  type: 'test'
+  ...
+# Subtest: v6 database migration preserves photos, consent settings and users
+ok 52 - v6 database migration preserves photos, consent settings and users
+  ---
+  duration_ms: 148.158823
+  type: 'test'
+  ...
+# (node:9260) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: verify sensitive helpers: TOTP drift, JPEG validation, spoofed client IP
+ok 53 - verify sensitive helpers: TOTP drift, JPEG validation, spoofed client IP
+  ---
+  duration_ms: 131.126187
+  type: 'test'
+  ...
+# Subtest: production verifies emailed code before allowing a student account
+ok 54 - production verifies emailed code before allowing a student account
+  ---
+  duration_ms: 245.493161
+  type: 'test'
+  ...
+# Subtest: password recovery invalidates every existing login cookie
+ok 55 - password recovery invalidates every existing login cookie
+  ---
+  duration_ms: 240.486401
+  type: 'test'
+  ...
+# Subtest: admin login requires authenticator code, wrong code fails
+ok 56 - admin login requires authenticator code, wrong code fails
+  ---
+  duration_ms: 303.420215
+  type: 'test'
+  ...
+# Subtest: host validation rejects mismatched hosts without forwarding secrets
+ok 57 - host validation rejects mismatched hosts without forwarding secrets
+  ---
+  duration_ms: 8.876253
+  type: 'test'
+  ...
+# Subtest: production health requests preserve configured Host through HTTP client
+ok 58 - production health requests preserve configured Host through HTTP client
+  ---
+  duration_ms: 100.630105
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2123.324651
