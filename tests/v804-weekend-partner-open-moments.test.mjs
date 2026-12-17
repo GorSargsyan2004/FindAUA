@@ -43,11 +43,10 @@ test('Discover has no Telegram partner card, while weekend icon and no-event sel
 
 test('event-free photo posting uses durable three-per-day claims, survives deletion and restart',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v804-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
  const listener=net.createServer();await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));const port=listener.address().port;listener.close();
  const base=`http://127.0.0.1:${port}`;
  let child;
- t.after(()=>child?.kill());
+ t.after(async()=>{if(child&&child.exitCode===null){const done=new Promise(r=>child.once('exit',r));child.kill();await Promise.race([done,new Promise(r=>setTimeout(r,2000))]);}fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  const boot=()=>new Promise((resolve,reject)=>{
   child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,PORT:String(port),FINDAUA_HOST:'127.0.0.1',NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
   let logs='';const timer=setTimeout(()=>reject(new Error('server startup timeout '+logs)),9000);
@@ -94,7 +93,8 @@ test('event-free photo posting uses durable three-per-day claims, survives delet
 
 test('existing event-linked photos survive nullable event migration',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua-v804-migrate-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
+ let child;
+ t.after(async()=>{if(child&&child.exitCode===null){const done=new Promise(r=>child.once('exit',r));child.kill();await Promise.race([done,new Promise(r=>setTimeout(r,2000))]);}fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  const now=Date.now();const filename='existing-before-v804.jpg';
  fs.mkdirSync(path.join(dir,'uploads'),{recursive:true});
  fs.copyFileSync(path.join(root,'tests/photo-fixture.jpg'),path.join(dir,'uploads',filename));
@@ -110,8 +110,8 @@ test('existing event-linked photos survive nullable event migration',async t=>{
  db.prepare('INSERT INTO moment_likes(moment_id,user_id,created_at) VALUES(?,?,?)').run('legacy-photo','legacy-user',now);
  db.close();
  const listener=net.createServer();await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));const port=listener.address().port;listener.close();
- const child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,PORT:String(port),FINDAUA_HOST:'127.0.0.1',NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
- t.after(()=>child.kill());let logs='';
+ child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,PORT:String(port),FINDAUA_HOST:'127.0.0.1',NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
+ let logs='';
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Migration startup timeout '+logs)),9000);child.stdout.on('data',data=>{logs+=data.toString();if(logs.includes('FindAUA running')){clearTimeout(timer);resolve();}});child.stderr.on('data',data=>logs+=data.toString());child.on('exit',code=>{clearTimeout(timer);reject(new Error('Migration failed '+code+' '+logs));});});
  const res=await fetch(`http://127.0.0.1:${port}/api/public/moments`),json=await res.json();
  assert.equal(res.status,200,JSON.stringify(json));

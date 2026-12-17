@@ -15,10 +15,11 @@ const day=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Yerevan',year:'num
 
 test('v8.0.9 event visibility, full chat history, grouped messages, admin reasons and unlimited uploads',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'findaua809-'));
- t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100}));
+ let proc,db;
+ t.after(async()=>{try{db?.close();}catch{}if(proc&&proc.exitCode===null){const done=new Promise(r=>proc.once('exit',r));proc.kill();await Promise.race([done,new Promise(r=>setTimeout(r,2000))]);}fs.rmSync(dir,{recursive:true,force:true,maxRetries:20,retryDelay:100});});
  const sock=net.createServer();await new Promise(r=>sock.listen(0,'127.0.0.1',r));const port=sock.address().port;await new Promise(r=>sock.close(r));
- const proc=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,FINDAUA_HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
- t.after(()=>proc.kill());let logs='';proc.stderr.on('data',x=>logs+=x);await new Promise((resolve,reject)=>{
+ proc=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,FINDAUA_DATA_DIR:dir,FINDAUA_HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'development'},stdio:['ignore','pipe','pipe']});
+ let logs='';proc.stderr.on('data',x=>logs+=x);await new Promise((resolve,reject)=>{
   const timeout=setTimeout(()=>reject(new Error('Startup timeout '+logs)),12000);
   proc.stdout.on('data',x=>{logs+=x;if(logs.includes('FindAUA running')){clearTimeout(timeout);resolve();}});
   proc.on('exit',code=>{clearTimeout(timeout);reject(new Error('Exited '+code+' '+logs));});
@@ -28,8 +29,7 @@ test('v8.0.9 event visibility, full chat history, grouped messages, admin reason
  let n=0;
  const create=async()=>{n++;const x=await api('/auth/register',{method:'POST',body:{name:'V809 Student '+n,email:`v809${n}_person@edu.aua.am`,password:'VeryStrongPassword2026!'}});assert.equal(x.status,201,JSON.stringify(x.body));const me=await api('/session',{cookie:x.cookie});return {id:me.body.user.id,cookie:x.cookie};};
  const host=await create(),first=await create(),late=await create(),outsider=await create(),admin=await create();
- const db=new DatabaseSync(path.join(dir,'findaua.sqlite'));
- t.after(()=>{try{db.close();}catch{}});
+ db=new DatabaseSync(path.join(dir,'findaua.sqlite'));
  db.prepare('UPDATE users SET moderator=1,admin_owner=1 WHERE id=?').run(admin.id);
  // Server accepts Quick Meetup starts near the 24-hour boundary, but never beyond.
  const qslot=chooseSlot(23),quick={title:'Quick Meetup at 23 hours',location:'Aquarium',capacity:0,quick:true,startAt:new Date(qslot).toISOString(),endAt:new Date(qslot+3600000).toISOString()};
