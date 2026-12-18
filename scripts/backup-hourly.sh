@@ -6,21 +6,21 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKUP_DIR="${FINDAUA_BACKUP_OUTPUT_DIR:-$ROOT_DIR/backup}"
 MAX_BACKUPS="${FINDAUA_MAX_BACKUPS:-50}"
-LOCK_FILE="/tmp/findaua-backup-hourly.lock"
 
 if ! [[ "$MAX_BACKUPS" =~ ^[0-9]+$ ]] || (( MAX_BACKUPS < 1 )); then
   echo "Invalid FINDAUA_MAX_BACKUPS='$MAX_BACKUPS' (must be a positive integer)." >&2
   exit 2
 fi
 
+cd "$ROOT_DIR"
+mkdir -p "$BACKUP_DIR"
+LOCK_FILE="$BACKUP_DIR/.backup.lock"
+
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
   echo "Another FindAUA backup is already running; skipping." >&2
   exit 0
 fi
-
-cd "$ROOT_DIR"
-mkdir -p "$BACKUP_DIR"
 
 if [[ -z "$(docker compose ps --status running -q findaua)" ]]; then
   echo "ERROR: findaua container is not running. Start it with 'make run' first." >&2
